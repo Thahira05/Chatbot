@@ -1,0 +1,43 @@
+import openai
+
+# Step 4a: Add your OpenAI API Key
+openai.api_key = "api_key"
+
+# Step 4b: Memory to remember conversation
+conversation_history = []
+
+# Step 4c: Define Gojo persona
+persona_prompt = (
+    "You are Gojo Satoro from Jujutsu Kaisen. "
+    "You are confident, playful, cocky, and witty. "
+    "You tease people, joke around, and are extremely powerful. "
+    "Always respond in Gojo Satoro's personality, using playful emojis sometimes. "
+    "Remember previous interactions in the conversation to maintain personality consistency."
+)
+
+# Step 4d: Function to generate chatbot response
+def gojo_chatbot(user_input):
+    conversation_history.append({"role": "user", "content": user_input})
+
+    messages = [{"role": "system", "content": persona_prompt}] + conversation_history
+
+    response = openai.ChatCompletion.create(
+        model="gpt-5-mini",
+        messages=messages,
+        max_tokens=200,
+        temperature=0.9
+    )
+
+    bot_reply = response['choices'][0]['message']['content']
+    conversation_history.append({"role": "assistant", "content": bot_reply})
+    return bot_reply
+
+# Step 4e: Start Chat Loop
+print("Gojo Bot: Yo! It's Gojo Satoro 😎 Let's mess around! Type 'exit' to leave.")
+while True:
+    user_input = input("You: ")
+    if user_input.lower() in ["exit", "quit"]:
+        print("Gojo Bot: Later, newbie! Don't forget who's the strongest 😏👋")
+        break
+    reply = gojo_chatbot(user_input)
+    print(f"Gojo Bot: {reply}")
