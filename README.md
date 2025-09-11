@@ -1,5 +1,5 @@
 
-"Welcome to my persona-based AI chatbot project, inspired by Gojo Satoro. I'm excited to sghare this journey with you!"
+"Welcome to my persona-based AI chatbot project, inspired by Gojo Satoro. I'm excited to share this journey with you!"
 ------------------------------------------------------------------------------------------------------------------------------------------------------------
 =>Features of a persona-based chatbot (like the Gojo Satoro chatbot we built).
 
