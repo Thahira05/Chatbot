@@ -4,7 +4,7 @@ import os
 import random
 
 # Add your OpenAI API Key
-openai.api_key = "YOUR_API_KEY_HERE"
+openai.api_key = "api_key"
 
 # File to store persistent memory
 memory_file = "gojo_memory.json"
