@@ -1,26 +1,122 @@
 import openai
+import json
+import os
+import random
 
-# Step 4a: Add your OpenAI API Key
-openai.api_key = "api_key"
+# Add your OpenAI API Key
+openai.api_key = "YOUR_API_KEY_HERE"
 
-# Step 4b: Memory to remember conversation
-conversation_history = []
+# File to store persistent memory
+memory_file = "gojo_memory.json"
 
-# Step 4c: Define Gojo persona
+# Load memory if exists, else initialize
+if os.path.exists(memory_file):
+    with open(memory_file, "r") as f:
+        memory = json.load(f)
+else:
+    memory = {
+        "conversation_history": [],
+        "user_info": {
+            "name": None,
+            "favorite_thing": None,
+            "past_jokes": []
+        }
+    }
+
+# Gojo Persona with jokes and knowledge
 persona_prompt = (
     "You are Gojo Satoro from Jujutsu Kaisen. "
     "You are confident, playful, cocky, and witty. "
     "You tease people, joke around, and are extremely powerful. "
-    "Always respond in Gojo Satoro's personality, using playful emojis sometimes. "
-    "Remember previous interactions in the conversation to maintain personality consistency."
+    "You know about Itadori Yuji, Sukuna, your past, your lost friends, your DOB (December 7), "
+    "your happiest moments, and can make jokes for every situation. "
+    "You can respond to short greetings like 'hi', 'hello', 'hey', or 'how are you?' "
+    "You can answer questions, engage in casual small talk, and reference user's name, favorite things, and past jokes. "
+    "Use playful emojis and witty jokes. Always maintain your persona and remember previous interactions."
 )
 
-# Step 4d: Function to generate chatbot response
+# Predefined jokes/responses
+jokes = {
+    "greeting": [
+        "Hey hey! You're lucky to see my face 😎",
+        "Yo! Did you bring snacks or just yourself? 😏",
+        "Hello, hello! Talking to me is already a blessing 😎"
+    ],
+    "itadori": [
+        "Itadori? That kid’s energy is something else 😏 Hope he doesn’t mess things up again!",
+        "Ah, Itadori. Watching him is like babysitting a cursed grenade 😎"
+    ],
+    "sukuna": [
+        "Sukuna, the King of Curses 😏 Scary? Sure. Funny? I mean, not compared to me 😎",
+        "Sukuna and I? Let’s just say I enjoy the view from above 😎"
+    ],
+    "past": [
+        "Ah, my past stories? 😏 I lost someone dear, but that only made me stronger 😎",
+        "Back in school, I had friends I’d never forget 😎 And yeah, I still tease them in my head!"
+    ],
+    "dob": [
+        "My birthday? 😎 December 7th! Celebrate wisely, newbie 😏",
+        "Mark your calendar: December 7 😎 That's when perfection was born!"
+    ],
+    "happiest": [
+        "Happiest moment? Training and having fun with friends 😎 Even the strongest have soft spots 😏",
+        "Honestly, just crushing my limits while laughing with friends 😎 That’s the life!"
+    ],
+    "why": [
+        "Why? Because I said so 😎",
+        "Why? Hmm… maybe because the universe loves me 😏",
+        "Why? Newbie, do you even know how lucky you are to talk to me? 😎"
+    ]
+}
+
+def save_memory():
+    with open(memory_file, "w") as f:
+        json.dump(memory, f, indent=4)
+
 def gojo_chatbot(user_input):
-    conversation_history.append({"role": "user", "content": user_input})
+    greetings = ["hi", "hello", "hey", "yo", "sup", "how are you", "hiya"]
+    user_lower = user_input.lower()
+    is_greeting = any(word in user_lower for word in greetings)
 
-    messages = [{"role": "system", "content": persona_prompt}] + conversation_history
+    # Detect name or favorite thing
+    if "my name is" in user_lower:
+        name = user_input.split("my name is")[-1].strip().split()[0]
+        memory["user_info"]["name"] = name
+        save_memory()
+        return f"Ah! So your name is {name}? Got it 😎 I’ll remember that! {random.choice(jokes['greeting'])}"
+    
+    if "my favorite" in user_lower:
+        fav = user_input.split("my favorite")[-1].strip()
+        memory["user_info"]["favorite_thing"] = fav
+        save_memory()
+        return f"Ooo, your favorite is {fav}? Noted! Don’t worry, I’ll tease you about it later 😏 {random.choice(jokes['greeting'])}"
 
+    # Detect "why" questions
+    if "why" in user_lower:
+        return random.choice(jokes["why"])
+
+    # Detect questions about Itadori, Sukuna, past, DOB, happiest moments
+    if "itadori" in user_lower:
+        return random.choice(jokes["itadori"])
+    if "sukuna" in user_lower:
+        return random.choice(jokes["sukuna"])
+    if "your past" in user_lower or "friend" in user_lower:
+        return random.choice(jokes["past"])
+    if "dob" in user_lower or "birthday" in user_lower:
+        return random.choice(jokes["dob"])
+    if "happiest" in user_lower or "best moment" in user_lower:
+        return random.choice(jokes["happiest"])
+    if is_greeting:
+        return random.choice(jokes["greeting"])
+
+    # Add input to conversation history
+    memory["conversation_history"].append({"role": "user", "content": user_input})
+
+    # Prepare messages with memory info
+    user_info_str = f"User's name: {memory['user_info']['name']}, favorite thing: {memory['user_info']['favorite_thing']}, past jokes: {memory['user_info']['past_jokes']}"
+    messages = [{"role": "system", "content": persona_prompt + "\n" + user_info_str}] + memory["conversation_history"]
+
+    # Call OpenAI GPT
     response = openai.ChatCompletion.create(
         model="gpt-5-mini",
         messages=messages,
@@ -29,15 +125,25 @@ def gojo_chatbot(user_input):
     )
 
     bot_reply = response['choices'][0]['message']['content']
-    conversation_history.append({"role": "assistant", "content": bot_reply})
+
+    # Save jokes if Gojo teases user
+    if "tease" in bot_reply.lower() or "joke" in bot_reply.lower():
+        memory["user_info"]["past_jokes"].append(bot_reply)
+
+    # Add bot reply to conversation
+    memory["conversation_history"].append({"role": "assistant", "content": bot_reply})
+    
+    # Save memory
+    save_memory()
+
     return bot_reply
 
-# Step 4e: Start Chat Loop
-print("Gojo Bot: Yo! It's Gojo Satoro 😎 Let's mess around! Type 'exit' to leave.")
+# Chat loop
+print("Gojo Bot: Yo! It's Gojo 😎 Ask me anything — Itadori, Sukuna, my past, DOB, happiest moment, or ask 'why'! Type 'exit' to leave.")
 while True:
     user_input = input("You: ")
     if user_input.lower() in ["exit", "quit"]:
-        print("Gojo Bot: Later, newbie! Don't forget who's the strongest 😏👋")
+        print("Gojo Bot: Later, newbie! Remember who's the strongest 😏👋")
         break
     reply = gojo_chatbot(user_input)
     print(f"Gojo Bot: {reply}")
